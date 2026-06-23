@@ -78,7 +78,19 @@ fn main() -> Result<()>{
     let (ext_instance, ext_solution) = io::read_spp_input(Path::new(&input_file_path))?;
 
     let importer = Importer::new(config.cde_config, config.poly_simpl_tolerance, config.min_item_separation, config.narrow_concavity_cutoff_ratio);
-    let instance = jagua_rs::probs::spp::io::import_instance(&importer, &ext_instance)?;
+    let mut instance = jagua_rs::probs::spp::io::import_instance(&importer, &ext_instance)?;
+
+    // Bin mode: inject full-height cut bars at every sheet boundary so the strip packs as a row of
+    // fixed-width sheets. Setting this on `base_strip` is enough — the container is regenerated from
+    // `Strip` on every resize, so the bars persist through the whole optimization (and live SVG).
+    if let Some(bin_width) = args.bin_width {
+        instance.base_strip.bin_width = Some(bin_width);
+        if let Some(bar_kerf) = args.bar_kerf {
+            instance.base_strip.bar_kerf = bar_kerf;
+        }
+        info!("[MAIN] bin mode enabled: sheet width {} with cut bar kerf {} (pitch {})",
+            bin_width, instance.base_strip.bar_kerf, bin_width + instance.base_strip.bar_kerf);
+    }
 
     let initial_solution = ext_solution.map(|e|
         jagua_rs::probs::spp::io::import_solution(&instance, &e)

@@ -34,6 +34,15 @@ pub struct MainCli {
 
     #[arg(short = 's', long, help = "Fixed seed for the random number generator")]
     pub rng_seed: Option<u64>,
+
+    /// Bin-packing mode: partition the strip into fixed-width sheets of this width by inserting
+    /// immovable full-height bars at every boundary, so no item straddles a sheet edge.
+    #[arg(long, help = "Enable bin mode: width of each sheet/bin. Inserts full-height cut bars at every boundary so no part crosses a sheet edge")]
+    pub bin_width: Option<f32>,
+
+    /// Width of each inserted cut bar (saw kerf / sheet separation). Only used with --bin-width.
+    #[arg(long, help = "Width of the cut bar inserted between sheets (defaults to Strip's bar_kerf when omitted)")]
+    pub bar_kerf: Option<f32>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]

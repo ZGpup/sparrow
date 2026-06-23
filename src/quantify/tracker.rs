@@ -1,6 +1,6 @@
 use crate::consts::{GLS_WEIGHT_DECAY, GLS_WEIGHT_MAX_INC_RATIO, GLS_WEIGHT_MIN_INC_RATIO};
 use crate::quantify::pair_matrix::PairMatrix;
-use crate::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly};
+use crate::quantify::{quantify_collision_poly_container, quantify_collision_poly_hole, quantify_collision_poly_poly};
 use crate::util::assertions::tracker_matches_layout;
 use jagua_rs::collision_detection::hazards::collector::{BasicHazardCollector, HazardCollector};
 use jagua_rs::collision_detection::hazards::HazardEntity;
@@ -75,7 +75,22 @@ impl CollisionTracker {
                 HazardEntity::Exterior => {
                     let loss = quantify_collision_poly_container(shape, l.container.outer_cd.bbox);
                     assert!(loss > 0.0, "loss for a collision should be > 0.0");
-                    self.container_collisions[idx].loss = loss;
+                    // `+=`, not `=`, so that this composes with hole collisions below. Identical to
+                    // the original `=` whenever there are no holes (the loss was reset to 0.0 above
+                    // and there is at most one Exterior hazard), so plain SPP is unaffected.
+                    self.container_collisions[idx].loss += loss;
+                }
+                HazardEntity::Hole { idx: hole_idx } => {
+                    // Bin-mode cut bars are quality-0 zones (holes). Treat overlap with a bar like an
+                    // overlap with the container exterior: a forbidden region the GLS must push the
+                    // item out of, accumulated into the same per-item container-loss slot.
+                    let hole_shape = &l.container.quality_zones[0]
+                        .as_ref()
+                        .expect("quality-0 zone must exist when a Hole hazard is reported")
+                        .shapes_cd[*hole_idx];
+                    let loss = quantify_collision_poly_hole(shape, hole_shape.bbox);
+                    assert!(loss > 0.0, "loss for a collision should be > 0.0");
+                    self.container_collisions[idx].loss += loss;
                 }
                 _ => unimplemented!("unsupported hazard entity"),
             }

@@ -1,4 +1,5 @@
 use crate::quantify::quantify_collision_poly_container;
+use crate::quantify::quantify_collision_poly_hole;
 #[cfg(not(feature = "simd"))]
 use crate::quantify::quantify_collision_poly_poly;
 #[cfg(feature = "simd")]
@@ -169,6 +170,17 @@ impl<'a> SpecializedHazardCollector<'a> {
             }
             HazardEntity::Exterior => {
                 let loss = quantify_collision_poly_container(shape, self.layout.container.outer_cd.bbox);
+                let weight = self.ct.get_container_weight(self.current_pk);
+                loss * weight
+            }
+            HazardEntity::Hole { idx } => {
+                // Bin-mode cut bars: weight overlap with a bar by the same container weight used for
+                // the exterior, since a bar is a forbidden region of the container.
+                let hole_shape = &self.layout.container.quality_zones[0]
+                    .as_ref()
+                    .expect("quality-0 zone must exist when a Hole hazard is reported")
+                    .shapes_cd[*idx];
+                let loss = quantify_collision_poly_hole(shape, hole_shape.bbox);
                 let weight = self.ct.get_container_weight(self.current_pk);
                 loss * weight
             }

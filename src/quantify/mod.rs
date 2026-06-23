@@ -51,3 +51,29 @@ pub fn quantify_collision_poly_container(s: &SPolygon, c_bbox: Rect) -> f32 {
 
     2.0 * overlap.sqrt() * penalty
 }
+
+/// Quantifies a collision between a simple polygon and a hole (quality-0 zone) in the container.
+///
+/// Holes are forbidden interior regions (e.g. the bin-mode cut bars). The penetration is measured as
+/// the bbox-intersection area between the item and the hole — the mirror image of
+/// [`quantify_collision_poly_container`], which measures the part *outside* the container. This is a
+/// guiding proxy only; exact feasibility is still decided by the CDE, which reports a hole hazard
+/// solely when the true polygons overlap (a strict subset of bbox overlap), so the proxy is always
+/// positive whenever the CDE flags the collision. Hole shapes have no surrogate, so (unlike
+/// `quantify_collision_poly_poly`) this must not depend on one.
+#[inline(always)]
+pub fn quantify_collision_poly_hole(s: &SPolygon, hole_bbox: Rect) -> f32 {
+    let s_bbox = s.bbox;
+    let overlap = match Rect::intersection(s_bbox, hole_bbox) {
+        // Penetration into the forbidden region, plus a small term so it is never exactly zero.
+        Some(r) => r.area() + 0.0001 * s_bbox.area(),
+        // The CDE only reports this hazard when the polygons actually overlap, so the bboxes always
+        // intersect here; this arm is defensive.
+        None => 0.0001 * s_bbox.area(),
+    };
+    debug_assert!(overlap.is_normal());
+
+    let penalty = calc_shape_penalty(s, s);
+
+    2.0 * overlap.sqrt() * penalty
+}
