@@ -13,6 +13,13 @@ pub mod util;
 pub mod config;
 pub mod eval;
 pub mod consts;
+pub mod run;
+
+/// Re-export the exact `jagua-rs` this crate is built against, so dependents (e.g. the magpie
+/// Python binding) construct `SPInstance` / `Importer` / `ExtSPInstance` from the *same* crate the
+/// optimizer expects. Depending on crates.io `jagua-rs` separately would yield a second, distinct
+/// crate whose types do not unify with ours.
+pub use jagua_rs;
 
 pub static EPOCH: LazyLock<Instant> = LazyLock::new(Instant::now);
 
