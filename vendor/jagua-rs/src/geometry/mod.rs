@@ -1,3 +1,6 @@
+/// Merging a polygon-with-holes into a single [`primitives::SPolygon`] ring via the keyhole/bridge technique
+pub mod bridge;
+
 /// Set of functions to compute and generate [convex hulls](https://en.wikipedia.org/wiki/Convex_hull)
 pub mod convex_hull;
 

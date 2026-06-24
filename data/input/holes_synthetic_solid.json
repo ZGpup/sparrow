@@ -1,0 +1,68 @@
+{
+  "name": "holes_synthetic_solid",
+  "strip_height": 100.0,
+  "items": [
+    {
+      "id": 0,
+      "demand": 4,
+      "allowed_orientations": [
+        0.0,
+        90.0,
+        180.0,
+        270.0
+      ],
+      "shape": {
+        "type": "simple_polygon",
+        "data": [
+          [
+            0,
+            0
+          ],
+          [
+            40,
+            0
+          ],
+          [
+            40,
+            80
+          ],
+          [
+            0,
+            80
+          ]
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "demand": 4,
+      "allowed_orientations": [
+        0.0,
+        90.0,
+        180.0,
+        270.0
+      ],
+      "shape": {
+        "type": "simple_polygon",
+        "data": [
+          [
+            0,
+            0
+          ],
+          [
+            26,
+            0
+          ],
+          [
+            26,
+            56
+          ],
+          [
+            0,
+            56
+          ]
+        ]
+      }
+    }
+  ]
+}

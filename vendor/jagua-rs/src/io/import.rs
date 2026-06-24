@@ -2,6 +2,7 @@ use crate::collision_detection::CDEConfig;
 use crate::entities::Item;
 use crate::entities::{Container, InferiorQualityZone, N_QUALITIES};
 use crate::geometry::OriginalShape;
+use crate::geometry::bridge::bridge_holes;
 use crate::geometry::geo_enums::RotationRange;
 use crate::geometry::primitives::{Point, Rect, SPolygon};
 use crate::geometry::shape_modification::{ShapeModifyConfig, ShapeModifyMode};
@@ -10,7 +11,7 @@ use crate::io::ext_repr::{ExtContainer, ExtItem, ExtSPolygon, ExtShape};
 use anyhow::{Result, bail};
 use float_cmp::approx_eq;
 use itertools::Itertools;
-use log::{debug, warn};
+use log::debug;
 
 /// Converts external representations of items and containers into internal ones.
 #[derive(Clone, Debug, Copy)]
@@ -58,8 +59,19 @@ impl Importer {
                 }
                 ExtShape::SimplePolygon(esp) => import_simple_polygon(esp)?,
                 ExtShape::Polygon(ep) => {
-                    warn!("No native support for polygons yet, ignoring the holes");
-                    import_simple_polygon(&ep.outer)?
+                    let outer = import_simple_polygon(&ep.outer)?;
+                    if ep.inner.is_empty() {
+                        outer
+                    } else {
+                        // Bridge each hole into the outer ring (keyhole technique) so a
+                        // part nested inside a hole is treated as feasible by the CDE.
+                        let holes = ep
+                            .inner
+                            .iter()
+                            .map(import_simple_polygon)
+                            .collect::<Result<Vec<SPolygon>>>()?;
+                        bridge_holes(&outer, &holes)?
+                    }
                 }
                 ExtShape::MultiPolygon(_) => {
                     bail!("No support for multipolygons yet")
